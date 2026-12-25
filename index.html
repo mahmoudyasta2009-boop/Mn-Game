@@ -1026,12 +1026,12 @@ function shoot(kind,sn,gn,rt,gd){return new Promise(res=>{const fx=Math.max(.55,
 const T={cr:["الكورة وصلت ليك! 🎯","اسحب الكورة ناحية المرمى أو دوس على الزاوية اللي عايزها"],pen:["ضربة جزاء ليك! 🎯","اسحب الكورة ناحية المرمى (قصيرة = أرضية ضعيفة، متوسطة = في النص، طويلة = عالية) أو دوس على الزاوية اللي عايزها"],fk:["ركلة حرة ليك! 🎯","اسحب ناحية المرمى والكورة هتمشي على مسار إيدك وتعدّي الحيطة (سحبة قصيرة = أرضية، طويلة = عالية). أو دوس على الزاوية"],one:["انفراد بالمرمى! 🔥","اسحب أو دوس على الزاوية اللي هتسجّل فيها"]}[kind];
 show(`<div class="sg"><h2 style="margin:0">${T[0]}</h2><p style="margin:4px 0">المنفّذ: <b>${sn}</b> · الحارس: <b>${gn}</b></p><div class="st2" id="st2"><div class="gl2" id="gl2"></div>${kind==="fk"?`<div class="wl" id="wl"><i></i><i></i><i></i></div>`:""}<div class="gk2" id="gk2"></div><div class="bl" id="bl"></div><div class="res2" id="rs2"></div><div class="hint2">${T[1]}</div></div></div>`);
 const st=$("st2"),bl=$("bl"),gk=$("gk2"),gl=$("gl2"),rc=e=>e.getBoundingClientRect();const HX=gk.offsetWidth/2+9,HY=-gk.offsetHeight*.18;if(HX)[-1,1].forEach(d=>{const h=document.createElement("i");h.className="hd2";h.innerHTML=GLOVE;h.style.transform=`translate(${d*HX}px,${HY}px) scaleX(${-d})`;gk.appendChild(h)});let dn=0,sx=0,sy=0,dw=0,tm,pts=[];
-const fire=(tx,ty,weak,clr,path)=>{if(dn)return;dn=1;clearTimeout(tm);const r=rc(st),g=rc(gl),b0=rc(bl),bx=b0.left+b0.width/2-r.left,by=b0.top+b0.height/2-r.top,L=g.left-r.left,Rr=g.right-r.left,Tp=g.top-r.top,Bt=g.bottom-r.top,gw=Rr-L,gh=Bt-Tp,w3=kind==="one"?[.3,.4,.3]:kind==="fk"?[.35,.3,.35]:[.4,.2,.4],q=Math.random();let kz=q<w3[0]?0:q<w3[0]+w3[1]?1:2,o="",z=-1;
+const fire=async(tx,ty,weak,clr,path)=>{if(dn)return;dn=1;clearTimeout(tm);const K=window.KEEP?await window.KEEP:null;const r=rc(st),g=rc(gl),b0=rc(bl),bx=b0.left+b0.width/2-r.left,by=b0.top+b0.height/2-r.top,L=g.left-r.left,Rr=g.right-r.left,Tp=g.top-r.top,Bt=g.bottom-r.top,gw=Rr-L,gh=Bt-Tp,w3=kind==="one"?[.3,.4,.3]:kind==="fk"?[.35,.3,.35]:[.4,.2,.4],q=Math.random();let kz=q<w3[0]?0:q<w3[0]+w3[1]?1:2,o="",z=-1;
 if(kind==="fk"&&!clr){const w=rc($("wl")),wl=w.left-r.left,wr=w.right-r.left;if(tx>wl-4&&tx<wr+4&&ty>Tp+gh*.4&&ty<Bt+gh*.4)o="w"}
 if(!o&&kind==="fk"&&tx>L-16&&tx<Rr+16&&ty>Tp-16&&ty<Bt+16){tx=Math.max(L+3,Math.min(Rr-3,tx));ty=Math.max(Tp+3,Math.min(Bt+4,ty))}
-if(!o){if(!(tx>L+2&&tx<Rr-2&&ty>Tp+2&&ty<Bt+8))o="m";else{z=Math.max(0,Math.min(2,Math.floor((tx-L)/(gw/3))));const hi=ty<Tp+gh*.4,ed=Math.min(1,Math.abs(tx-(L+Rr)/2)/(gw/2)),ps=Math.max(.06,Math.min(.9,.8-.4*ed-(hi?.12:0)+(weak?.1:0)))*(kind==="fk"?.4:1)*fx;o=kz===z?(Math.random()<ps?"s":"g"):"g"}}
+if(!o){if(!(tx>L+2&&tx<Rr-2&&ty>Tp+2&&ty<Bt+8))o="m";else{z=Math.max(0,Math.min(2,Math.floor((tx-L)/(gw/3))));const hi=ty<Tp+gh*.4,ed=Math.min(1,Math.abs(tx-(L+Rr)/2)/(gw/2)),ps=Math.max(.06,Math.min(.9,.8-.4*ed-(hi?.12:0)+(weak?.1:0)))*(kind==="fk"?.4:1)*fx;o=K?(Math.abs((tx-L)/gw-K.x)<.17&&Math.abs((ty-Tp)/gh-K.y)<.38?"s":"g"):kz===z?(Math.random()<ps?"s":"g"):"g"}}
 if(kind==="fk"&&path&&path.length>2){const n=path.length,pk=Math.min(8,n),kf=[];for(let k=0;k<pk;k++){const q=path[Math.round(k*(n-1)/(pk-1))];kf.push({transform:`translate(${q.x-r.left-bx}px,${q.y-r.top-by}px) scale(${1-.4*k/pk})`})}kf.push({transform:`translate(${tx-bx}px,${ty-by}px) scale(.55)`});bl.style.transition="none";try{bl.animate(kf,{duration:760,easing:"ease-out",fill:"forwards"})}catch(x){}bl.style.transform=`translate(${tx-bx}px,${ty-by}px) scale(.55)`}else{bl.style.transition="transform .6s cubic-bezier(.15,.7,.3,1)";bl.style.transform=`translate(${tx-bx}px,${ty-by}px) scale(.55)`}
-const zc=L+gw*(kz+.5)/3,cx=(L+Rr)/2;let kdx=zc-cx;if(o==="s")kdx=Math.max(-gw/2+20,Math.min(gw/2-20,tx-cx));else if(o==="g"&&z===kz)kdx=zc-cx+(tx>zc?-1:1)*gw*.11;const ky=kz===1&&o!=="s"?-4:-16,ang=Math.max(-60,Math.min(60,kdx/(gw/3)*55));if(HX&&o==="g"){const k=rc(gk),A=ang*Math.PI/180,mx=k.left+k.width/2-r.left+kdx,my=k.top+k.height/2-r.top+ky;if([-1,1].some(d=>Math.hypot(tx-(mx+d*HX*Math.cos(A)-HY*Math.sin(A)),ty-(my+d*HX*Math.sin(A)+HY*Math.cos(A)))<11+b0.width*.275))o="s"}gk.style.transform=`translate(${kdx}px,${ky}px) rotate(${ang}deg)`;
+const zc=L+gw*(kz+.5)/3,cx=(L+Rr)/2;let kdx=K?L+K.x*gw-cx:zc-cx;if(!K&&o==="s")kdx=Math.max(-gw/2+20,Math.min(gw/2-20,tx-cx));else if(!K&&o==="g"&&z===kz)kdx=zc-cx+(tx>zc?-1:1)*gw*.11;const ky=kz===1&&o!=="s"?-4:-16,ang=Math.max(-60,Math.min(60,kdx/(gw/3)*55));if(!K&&HX&&o==="g"){const k=rc(gk),A=ang*Math.PI/180,mx=k.left+k.width/2-r.left+kdx,my=k.top+k.height/2-r.top+ky;if([-1,1].some(d=>Math.hypot(tx-(mx+d*HX*Math.cos(A)-HY*Math.sin(A)),ty-(my+d*HX*Math.sin(A)+HY*Math.cos(A)))<11+b0.width*.275))o="s"}gk.style.transform=`translate(${kdx}px,${ky}px) rotate(${ang}deg)`;
 setTimeout(()=>{const x2=$("rs2");x2.textContent={g:"⚽ جووول!",s:"🧤 صدّها!",m:"❌ برّه المرمى",w:"🧱 الحيطة!"}[o];x2.style.opacity=1;if(o==="g"){gl.classList.add("ns");SFX.early(sn)}},650);
 setTimeout(()=>{hide();res(o)},1900)};
 st.onpointermove=e=>{if(dw&&!dn)pts.push({x:e.clientX,y:e.clientY})};
@@ -1093,8 +1093,8 @@ if(c==="g"){if(Math.random()<Math.max(.1,Math.min(.9,.45+(gd-80)/60+(q-.5)*.5)))
 else g=c==="m"?(k==="f"?.16:.3):(k==="n"?.16:.3);g=Math.max(.05,Math.min(.6,g-(q-.5)*.26))}
 const r=Math.random();await chance(side,r<g?"goal":r<g+(1-g)*.45?"save":"miss",m,{sh:hd,ass:tk,corner:k,again:1})};
 const oppFK=async(m,vic)=>{const tk=wp(PS.sq[1].slice(1),q=>Math.pow((q.p?q.p.m:60)/60,6)),my=PS.sq[0][0],gd=my.p?my.p.d:65;await place(1,tk,spot.fk[0],spot.fk[1],"fk");if(dead())return;let w=.22,v=.3;
-if(S.ctl!==0){const c=await ask(`<div class="c" style="color:#fff"><h2>🧱 ركلة حرة لـ${PS.nB}</h2><p>المنفّذ <b>${tk.n}</b>. رتّب دفاعك:</p><p><button class="btn" data-r="w" style="min-width:230px">🧱 حيطة كبيرة</button></p><p><button class="btn" data-r="k" style="min-width:230px">🧤 حيطة صغيرة والحارس شايف</button></p></div>`);if(dead())return;if(c==="w"){w=.4;v=.2}else{w=.1;v=.55}}
-const g=Math.max(.06,.2-(gd-80)/150+AD()/300),r=Math.random(),o=r<w?"w":r<w+g?"g":r<w+g+v?"s":"m";PS.holder=null;PS.tx=o==="w"?.19:o==="g"?-.025:o==="s"?.035:-.02;PS.ty=o==="w"?.45:o==="g"?.45:o==="s"?.5:.2;
+if(S.ctl!==0&&!window.DUEL){const c=await ask(`<div class="c" style="color:#fff"><h2>🧱 ركلة حرة لـ${PS.nB}</h2><p>المنفّذ <b>${tk.n}</b>. رتّب دفاعك:</p><p><button class="btn" data-r="w" style="min-width:230px">🧱 حيطة كبيرة</button></p><p><button class="btn" data-r="k" style="min-width:230px">🧤 حيطة صغيرة والحارس شايف</button></p></div>`);if(dead())return;if(c==="w"){w=.4;v=.2}else{w=.1;v=.55}}
+const g=Math.max(.06,.2-(gd-80)/150+AD()/300),r=Math.random(),o=window.DUEL?await window.DUEL(tk.n,my.n,"fk"):r<w?"w":r<w+g?"g":r<w+g+v?"s":"m";PS.holder=null;PS.tx=o==="w"?.19:o==="g"?-.025:o==="s"?.035:-.02;PS.ty=o==="w"?.45:o==="g"?.45:o==="s"?.5:.2;
 if(o==="g"){b++;up();fl("⚽ جووول!",tk.n,"ركلة حرة",1900);gRow(1,m,tk,null,"ركلة حرة")}else{fl(o==="w"?"🧱 الحيطة!":o==="s"?"🧤 صدّها!":"❌ برّه!",o==="s"?my.n:tk.n,"",1500);note(`${m}': ${o==="w"?"🧱 الحيطة صدّت":o==="s"?`🧤 <b>${my.n}</b> صدّ`:"❌ برّه المرمى"} ركلة <b>${tk.n}</b> الحرة`)}
 await sl(1700);if(dead())return;if(o==="s"&&Math.random()<.5)await deflect(1,m,my);PS.free();PS.hold=0;PS.holder=null};
 const offsideAt=(side,sh)=>{const f=(x,s)=>s===0?x:1-x;const at=PS.T&&PS.T[side][sh.i];if(!at)return false;const v=PS.T[1-side].map(p=>f(p.x,side)).sort((a,b)=>b-a);const line=v[1],a=f(at.x,side);return a>.5&&a>line+.005};const chance=async(side,kind,m,F)=>{
@@ -1320,24 +1320,34 @@ pickQ=async q=>unwrap(await decide(0,"pq",[q],()=>o.pq(q)),v=>v?{q:q.l.find(z=>z
 /* لقطات 1 ضد 1: كل لاعب بيتحكم من موبايله */
 const zone=(att,sn,gn)=>new Promise(res=>{show(`<div class="c" style="color:#fff"><h2>${att?"🎯 شوط!":"🧤 ارمي الحارس!"}</h2><p>المسدّد <b>${E(sn)}</b>، الحارس <b>${E(gn)}</b></p><div dir="ltr" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border:4px solid #fff;border-bottom:0;padding:6px">${["↖️","⬆️","↗️","↙️","⬇️","↘️"].map((x,i)=>`<button class="btn alt" data-z="${i}" style="height:72px;font-size:26px">${x}</button>`).join("")}</div><p>معاك 15 ثانية</p></div>`);
 const el=$("ovin"),done=v=>{clearTimeout(t);el.onclick=null;hide();res(v)},t=setTimeout(()=>done(Math.random()*6|0),15000);el.onclick=e=>{const b=e.target.closest("[data-z]");if(b)done(+b.dataset.z)}});
-const remote=msg=>new Promise(res=>{const g=guests[0],id=++rid,done=m=>{clearTimeout(t);delete pending[id];res(m?m.v:null)},t=setTimeout(()=>{send(g.c,{t:"cancel",id});done(null)},22000);done.c=g.c;pending[id]=done;send(g.c,{...msg,id})});
+const keep=(sn,gn)=>new Promise(res=>{show(`<div class="c" style="color:#fff"><h2>🧤 إنت الحارس</h2><p>المسدّد <b>${E(sn)}</b>، حارسك <b>${E(gn)}</b></p><div id="kbox" dir="ltr" style="position:relative;height:190px;border:5px solid #fff;border-bottom:0;touch-action:none"><span id="kg" style="position:absolute;left:50%;top:65%;transform:translate(-50%,-50%);font-size:54px;pointer-events:none">🧤</span></div><p>حرّك الجوانتي لأي مكان. معاك 15 ثانية</p><button class="btn" id="kok">✅ ثبّت</button></div>`);
+const b=$("kbox"),p={x:.5,y:.65},cl=v=>Math.max(0,Math.min(1,v)),mv=e=>{const r=b.getBoundingClientRect();p.x=cl((e.clientX-r.left)/r.width);p.y=cl((e.clientY-r.top)/r.height);$("kg").style.left=p.x*100+"%";$("kg").style.top=p.y*100+"%"};
+b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);mv(e)};b.onpointermove=e=>{if(e.buttons)mv(e)};
+const done=()=>{clearTimeout(t);$("kok").onclick=null;hide();res(p)},t=setTimeout(done,15000);$("kok").onclick=done});
+const remote=msg=>new Promise(res=>{const g=guests[0],id=++rid,done=m=>{clearTimeout(t);delete pending[id];res(m?m.v:null)},t=setTimeout(()=>{send(g.c,{t:"cancel",id});done(null)},msg.t==="kick"?45000:22000);done.c=g.c;pending[id]=done;send(g.c,{...msg,id});msg.sent?.(id)});
 const num=(v,max)=>v==null||!isFinite(v)?Math.random()*max:Math.max(0,Math.min(max,+v));
-async function shot(hostShoots,sn,gn){const pz=PZ;PZ=1;const[h,r]=await Promise.all([zone(hostShoots,sn,gn),remote({t:"zone",att:!hostShoots,sn,gn})]);PZ=pz;
-const g=Math.floor(num(r,5.99)),a=hostShoots?h:g,k=hostShoots?g:h,saved=a===k?Math.random()<.9:a%3===k%3&&Math.random()<.35,o=saved?"s":"g",txt=saved?"🧤 الحارس صدّها!":"⚽ جووول!";toast(txt);all({t:"toast",m:txt});return o}
+async function shot(hostShoots,sn,gn,kind){const pz=PZ;PZ=1;let o;
+if(kind==="pen"){const[h,r]=await Promise.all([zone(hostShoots,sn,gn),remote({t:"zone",att:!hostShoots,sn,gn})]),q=Math.floor(num(r,5.99)),a=hostShoots?h:q,k=hostShoots?q:h;o=a===k?(Math.random()<.9?"s":"g"):a%3===k%3&&Math.random()<.35?"s":"g"}
+else if(hostShoots){window.KEEP=remote({t:"keep",sn,gn}).then(k=>({x:num(k?.x,1),y:num(k?.y,1)}));o=await sh1(kind,sn,gn,80,80);window.KEEP=null}
+else{let id;const got=remote({t:"kick",kind,sn,gn,sent:i=>id=i}),g=guests[0].c,k=await keep(sn,gn);send(g,{t:"kpos",id,k});const v=await got;o=["g","s","m","w"].includes(v)?v:"m"}
+PZ=pz;const txt={g:"⚽ جووول!",s:"🧤 الحارس صدّها!",m:"❌ برّه المرمى!",w:"🧱 الحيطة!"}[o]||"";toast(txt);all({t:"toast",m:txt});return o}
 async function corner(hostDef,name){const pz=PZ;PZ=1;const[h,r]=await Promise.all([o.ct(hostDef?1:0,name),remote({t:"tap",def:hostDef?0:1,name})]);PZ=pz;return{h,g:num(r,1)}}
 const sh1=shoot,gu1=guard,ct1=cornerTap,two=()=>duel&&guests.length;
-shoot=async(...a)=>{if(!two())return sh1(...a);const[kind,sn,gn]=a;if(kind!=="cr")return shot(true,sn,gn);const q=await corner(false,sn),win=q.h>q.g;const txt=win?"⚽ جووول من الركنية!":"🛡️ الركنية اتشتّتت";toast(txt);all({t:"toast",m:txt});return win?"g":"s"};
-guard=async(sn,gn)=>two()?shot(false,sn,gn):gu1(sn,gn);
+shoot=async(...a)=>{if(!two())return sh1(...a);const[kind,sn,gn]=a;if(kind!=="cr")return shot(true,sn,gn,kind);const q=await corner(false,sn),win=q.h>q.g;const txt=win?"⚽ جووول من الركنية!":"🛡️ الركنية اتشتّتت";toast(txt);all({t:"toast",m:txt});return win?"g":"s"};
+guard=async(sn,gn)=>two()?shot(false,sn,gn,"pen"):gu1(sn,gn);
 cornerTap=async(def,name)=>{if(!two()||!def)return ct1(def,name);const q=await corner(true,name);return Math.max(0,Math.min(1,.5+q.h-q.g))};
+
+/* بث خفيف: دقة وبيانات أقل عشان اللاج */
+function light(call,cv,n=0){setTimeout(async()=>{const tx=call?.peerConnection?.getSenders().find(x=>x.track?.kind==="video");if(!tx)return;try{const p=tx.getParameters();if(!p.encodings?.length)throw 0;p.encodings[0].maxBitrate=800000;p.encodings[0].maxFramerate=30;p.encodings[0].scaleResolutionDownBy=Math.max(1,cv.width/560);p.degradationPreference="maintain-framerate";await tx.setParameters(p)}catch(e){if(n<4)light(call,cv,n+1)}},800)}
 
 /* بث المباراة لصحابك */
 play=async opp=>{if(role!=="host"||live)return o.pl(opp);
-const ctl=S.ctl;duel=vs&&!!opp.vs;window.DUEL=duel?(sn,gn)=>shot(false,sn,gn):null;S.ctl=1;turn=[0,1];window.OTAC=1;document.body.classList.toggle("duel",duel);
-const cv=$("pc"),stream=cv&&cv.captureStream?cv.captureStream(24):null;
+const ctl=S.ctl;duel=vs&&!!opp.vs;window.DUEL=duel?(sn,gn,k)=>shot(false,sn,gn,k||"one"):null;S.ctl=1;turn=[0,1];window.OTAC=1;document.body.classList.toggle("duel",duel);
+const cv=$("pc"),stream=cv&&cv.captureStream?cv.captureStream(30):null;
 const last=new Map();
-const snap=g=>({t:"state",sbd:$("sbd")?.innerHTML||"",mt:$("mt")?.innerHTML.replace(/<button[\s\S]*?<\/button>/g,"")||"",lg:$("lg")?.innerHTML||""});
+const snap=g=>({t:"state",sbd:$("sbd")?.innerHTML||"",mt:$("mt")?.innerHTML.replace(/<button[\s\S]*?<\/button>/g,"")||"",lg:($("lg")?.innerHTML||"").replace(/<img[^>]*>/g,"")});
 const push=(g,s)=>{const k=s.sbd+s.mt+s.lg;if(last.get(g)!==k){last.set(g,k);send(g.c,s)}};
-live={attach(g){send(g.c,{t:"start"});if(stream)try{peer.call(g.c.peer,stream)}catch(e){console.error(e)}}};
+live={attach(g){send(g.c,{t:"start"});if(stream)try{light(peer.call(g.c.peer,stream),cv)}catch(e){console.error(e)}}};
 guests.forEach(live.attach);
 const iv=setInterval(()=>{const s=snap();guests.forEach(g=>push(g,s))},600);
 try{return await o.pl(opp)}
@@ -1351,11 +1361,11 @@ const p=peer=new Peer(opts());let ok=0;
 const fail=t=>{if(peer!==p)return;reset();box(`<p>${t}</p>`)};
 const to=setTimeout(()=>{if(!ok)fail("ماقدرناش نوصل لصاحب الأوضة. اتأكد من الكود وإن اللعبة مفتوحة عنده، أو جرّبوا شبكة تانية.")},20000);
 p.on("error",e=>{if(!ok){clearTimeout(to);fail(e.type==="peer-unavailable"?"مفيش أوضة بالكود ده":"مشكلة في الاتصال ("+E(e.type)+")")}});
-p.on("call",call=>{if(peer!==p)return;call.answer();if(call.metadata?.mic)return hear(call);call.on("stream",s=>{const v=$("cov");if(v){v.srcObject=s;v.play().catch(()=>{})}})});
+p.on("call",call=>{if(peer!==p)return;call.answer();if(call.metadata?.mic)return hear(call);call.on("stream",s=>{try{call.peerConnection.getReceivers().forEach(x=>{if(x.track.kind==="video")x.playoutDelayHint=0})}catch(e){}const v=$("cov");if(v){v.srcObject=s;v.play().catch(()=>{})}})});
 p.on("open",()=>{if(peer!==p)return;const h=hostC=p.connect(PFX+c,{reliable:true});
 h.on("open",()=>send(h,{t:"hi",name:me(),ids:S.line.slice(0,11),team:S.team}));
 h.on("close",()=>{if(peer===p){hide();fail("الأوضة اتقفلت أو الاتصال قطع")}});
-let cur=null;
+let cur=null,kres=null;
 h.on("data",async m=>{if(peer!==p||!m)return;
 if(m.t==="ok"){ok=1;clearTimeout(to);role="guest";code=c;hide();vs=!!m.vs;screen(m.host)}
 else if(m.t==="full"){clearTimeout(to);fail("الأوضة مليانة")}
@@ -1365,7 +1375,9 @@ else if(m.t==="start"){$("cog-mt").textContent="⚽ المباراة بدأت!";
 else if(m.t==="state"){$("cog-sbd").innerHTML=m.sbd;$("cog-mt").innerHTML=m.mt;$("cog-lg").innerHTML=m.lg}
 else if(m.t==="end"){cur=null;hide();if(m.ft){if(m.coins){S.coins+=m.coins;save();$("coins").textContent=S.coins}$("cog-mt").innerHTML=`🏁 انتهت: ${vs?`إنت ${+m.b}، صاحبك ${+m.a}`:`<span dir="ltr">${+m.a} - ${+m.b}</span>`}${m.coins?`<br>كسبت ${+m.coins} عملة`:""}<br><small>استنى صاحب الأوضة يبدأ ماتش تاني</small>`}else $("cog-mt").textContent="المباراة اتلغت"}
 else if(m.t==="cancel"){if(cur===m.id){cur=null;$("ovin").onclick=null;hide();toast("الوقت خلص")}}
-else if(m.t==="zone"||m.t==="tap"){cur=m.id;try{navigator.vibrate?.(150)}catch(e){}const v=m.t==="zone"?await zone(m.att,m.sn,m.gn):await o.ct(m.def,m.name);if(cur!==m.id)return;cur=null;send(h,{t:"res",id:m.id,v})}
+else if(m.t==="kpos"){if(m.id===cur)kres?.(m.k)}
+else if(m.t==="zone"||m.t==="keep"||m.t==="tap"){cur=m.id;try{navigator.vibrate?.(150)}catch(e){}const v=m.t==="zone"?await zone(m.att,m.sn,m.gn):m.t==="keep"?await keep(m.sn,m.gn):await o.ct(m.def,m.name);if(cur!==m.id)return;cur=null;send(h,{t:"res",id:m.id,v})}
+else if(m.t==="kick"){cur=m.id;try{navigator.vibrate?.(150)}catch(e){}window.KEEP=new Promise(r=>{kres=r;setTimeout(()=>r({x:.5,y:.65}),25000)});const v=await o.sh(m.kind,m.sn,m.gn,80,80);window.KEEP=null;if(cur!==m.id)return;cur=null;send(h,{t:"res",id:m.id,v})}
 else if(m.t==="ask"){const fn={ct:o.ct,as:o.as,gu:o.gu,sh:o.sh,pq:o.pq}[m.fn];if(!fn)return;cur=m.id;const ai=S.ai;S.ai=m.ai;try{navigator.vibrate?.(150)}catch(e){}
 let v=await fn(...m.args);S.ai=ai;if(cur!==m.id)return;cur=null;if(m.fn==="pq")v=v?{i:v.q?.i,k:v.k}:null;send(h,{t:"res",id:m.id,v})}})})}
 function screen(hn){const e=$("cog");e.style.display="block";
