@@ -600,7 +600,7 @@ body.ovon main .card,body.ovon main .card::before,body.ovon main .card::after,bo
 <symbol id="coinsym" viewBox="0 0 40 40"><defs><radialGradient id="cg" cx=".35" cy=".3"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2b134"/><stop offset="1" stop-color="#a8670a"/></radialGradient></defs><circle cx="20" cy="20" r="18" fill="url(#cg)" stroke="#7a4306" stroke-width="2"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#fff3b0" stroke-opacity=".8" stroke-width="1.5" stroke-dasharray="2.2 2"/><polygon points="20,9 23,16.5 31,17 25,22 27,30 20,26 13,30 15,22 9,17 17,16.5" fill="#9a5b07"/><path d="M9 13a13 13 0 0 1 9-7" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
 <symbol id="packsym" viewBox="0 0 160 220"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#e0902a"/><stop offset="1" stop-color="#8a4b0c"/></linearGradient></defs><rect x="10" y="6" width="140" height="208" rx="8" fill="url(#pg)"/><line x1="10" y1="16" x2="150" y2="16" stroke="#7a4306" stroke-width="10" stroke-dasharray="4 3"/><line x1="10" y1="204" x2="150" y2="204" stroke="#7a4306" stroke-width="10" stroke-dasharray="4 3"/><circle cx="80" cy="94" r="46" fill="#3a1f00" fill-opacity=".85"/><circle cx="80" cy="94" r="40" fill="none" stroke="#ffe27a" stroke-width="2"/><polygon points="80,58 90,86 120,87 96,105 105,134 80,117 55,134 64,105 40,87 70,86" fill="#ffd45c"/><text x="80" y="164" text-anchor="middle" font-size="17" font-weight="700" fill="#3a1f00" font-family="Readex Pro,Tahoma,sans-serif">MN Game</text><text x="80" y="184" text-anchor="middle" font-size="11" fill="#3a1f00" font-family="Readex Pro,Tahoma,sans-serif">كارت واحد</text><polygon points="20,6 55,6 20,214 -15,214" fill="#fff" fill-opacity=".18" transform="translate(40 0)"/></symbol>
 </defs></svg>
-<div class="dev" dir="ltr">Developed By Mahmoud Nasser</div>
+<div class="dev" dir="ltr">Developed By Mahmoud Nasser · v3</div>
 <div class="top"><b dir="ltr">MN Game</b><button id="tb" aria-label="اختار فريقك"></button><button type="button" id="sndb" aria-label="تشغيل أو كتم الصوت" style="border:0;background:none;padding:0;font-size:22px;margin-inline-end:10px;margin-inline-start:auto">🔊</button><button id="gb" aria-label="مكافأة الدخول اليومي">🎁<i></i></button><div class="bal"><svg class="coin"><use href="#coinsym"/></svg><span id="coins">0</span></div></div>
 <main id="m"></main>
 <nav id="nav"><button data-t="packs">🎁<br>الحزم</button><button data-t="col">🃏<br>مجموعتي</button><button data-t="team">⚽<br>التشكيل</button><button data-t="match">🏟️<br>مباراة</button><button data-t="lg">🏆<br>البطولات</button><button data-t="shop">🛒<br>المتجر</button></nav>
@@ -1656,18 +1656,18 @@ rTeam=()=>{if(tv)return stats();team0();$("m").insertAdjacentHTML("afterbegin",b
 </script>
 <script>
 /* ===== خانة الكود: بتظهر أول مرة بس ===== */
-(()=>{if(S.gate===2)return;
+(()=>{if(S.gate===3)return;
 const CODES={"AHMED HAZEM":{coins:2500},"BOODY":{cards:p=>p.bar},"OMAR ELHAMY":{cards:p=>p.bar},"0609":{coins:150000},"PERCY":{coins:2500}};
 const w=document.createElement("div");w.id="gatew";
 w.style.cssText="position:fixed;inset:0;z-index:100000;background:#080c1e;display:flex;align-items:center;justify-content:center;padding:16px";
 w.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="gth" style="background:var(--sf);color:var(--ink);border-radius:18px;padding:24px 20px;width:100%;max-width:360px;text-align:center">
-<h2 id="gth" style="margin:0 0 6px">🔑 معاك كود؟</h2><p style="margin:0 0 14px;color:var(--mute)">اكتبه هنا قبل ما تخش اللعبة</p>
+<h2 id="gth" style="margin:0 0 6px">🔑 معاك كود؟</h2><small dir="ltr" style="color:var(--mute)">v3</small><p style="margin:0 0 14px;color:var(--mute)">اكتبه هنا قبل ما تخش اللعبة</p>
 <input id="gti" aria-label="الكود" autocomplete="off" autocapitalize="characters" maxlength="30" dir="ltr" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid var(--ln);background:transparent;color:inherit;font-size:18px;text-align:center">
 <p id="gte" role="alert" style="margin:8px 0;min-height:1.4em;color:#e5484d"></p>
 <p style="margin:0"><button class="btn" id="gtb">دخول</button> <button class="btn alt" id="gts">معنديش كود</button></p></div>`;
 document.body.appendChild(w);
 const q=s=>w.querySelector(s),inp=q("#gti");
-const enter=()=>{S.gate=2;save();w.remove();const n=document.getElementById("nmi");if(n)n.focus()};
+const enter=()=>{S.gate=3;save();w.remove();const n=document.getElementById("nmi");if(n)n.focus()};
 const go2=()=>{const k=inp.value.trim().replace(/\s+/g," ").toUpperCase();
 if(!Object.prototype.hasOwnProperty.call(CODES,k)){q("#gte").textContent="الكود ده مش صح";return}
 const r=CODES[k],got=r.cards?P.filter(r.cards):[];got.forEach(p=>{if(!S.own[p.id])S.own[p.id]=1});if(got.length)fillEmpty();
