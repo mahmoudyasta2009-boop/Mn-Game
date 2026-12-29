@@ -1438,75 +1438,147 @@ const go0=go;go=t=>{if(t!=="coop")return go0(t);SFX.stop();PZ=0;if(MS)MS.on=0;LG
 <script>
 /* ===== بطولات Online (8 لاعبين) ===== */
 (()=>{
-const N=8,SLOTS=5,NAMES=["ربع النهائي","نصف النهائي","النهائي"];
+/* المشاركة والنتايج بتتحفظ على سيرفر MQTT عام (رسايل retained)، فبتفضل موجودة بعد ما اللاعب يخرج */
+const N=8,NAMES=["ربع النهائي","نصف النهائي","النهائي"],ROOT="mngame-cup-v2-k7q4x9/",IDLE=7*864e5;
+const URLM=window.MNMQTT||"wss://broker.emqx.io:8084/mqtt";
 const E=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let peer=null,host=false,myId="",list=[],conns={},cup=null,msg="",slot=0;
-const me=()=>({name:(S.name||"لاعب").slice(0,20)});
-const add=(id,d)=>list.splice(Math.floor(Math.random()*(list.length+1)),0,{id,name:String(d.name||"لاعب").slice(0,20)});
-const send=m=>Object.values(conns).forEach(c=>{if(c.open)c.send(m)});
-const sync=()=>{send({t:"list",list});view()};
-function leave(m){const p=peer;peer=null;conns={};list=[];cup=null;host=false;msg=m||"";if(p)p.destroy();view()}
+if(!S.pid){S.pid="u"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);save()}
+const myId=S.pid,data=new Map(),waits=new Map();
+let ws=null,buf=new Uint8Array(0),ready=false,msg="",seq=1,ping=0,retry=0,readyT=0,drawT=0;
+S.cupOut=S.cupOut||{};S.cupsWon=S.cupsWon||(S.cupWon?[S.cupWon]:[]);
+
+/* ===== اتصال MQTT ===== */
+const te=new TextEncoder(),td=new TextDecoder();
+const str=s=>{const b=te.encode(s);return [b.length>>8,b.length&255,...b]};
+const packet=(h,body)=>{const l=[];let n=body.length;do{let d=n%128;n=(n-d)/128;l.push(n?d|128:d)}while(n);return new Uint8Array([h,...l,...body])};
+const raw=(h,body)=>{if(ws&&ws.readyState===1)ws.send(packet(h,body))};
+const nextId=()=>{seq=seq%65000+1;return seq};
+function pub(topic,payload){
+ const id=nextId();waits.set(id,{topic,payload});
+ raw(0x33,[...str(ROOT+topic),id>>8,id&255,...te.encode(payload)]);
+}
+function send(topic,obj){
+ const payload=obj?JSON.stringify(obj):"";
+ S.cupOut[topic]=payload;save();apply(topic,payload);
+ if(ready)pub(topic,payload);else connect();
+}
+function apply(topic,payload){
+ if(!payload)return data.delete(topic);
+ try{data.set(topic,JSON.parse(payload))}catch(e){}
+}
+function connect(){
+ if(ws||typeof WebSocket!=="function")return;
+ clearTimeout(retry);
+ let s;try{s=new WebSocket(URLM,"mqtt")}catch(e){msg="الأونلاين مش متاح على الجهاز ده";return}
+ ws=s;s.binaryType="arraybuffer";buf=new Uint8Array(0);
+ s.onopen=()=>raw(0x10,[...str("MQTT"),4,2,0,60,...str("mn"+Math.random().toString(36).slice(2,12))]);
+ s.onmessage=e=>{if(ws!==s)return;const a=new Uint8Array(e.data),m=new Uint8Array(buf.length+a.length);m.set(buf);m.set(a,buf.length);buf=m;parse()};
+ s.onclose=()=>{if(ws!==s)return;ws=null;ready=false;clearInterval(ping);clearTimeout(readyT);clearTimeout(drawT);waits.clear();
+  msg="مفيش اتصال بسيرفر البطولة، بنحاول تاني...";view();retry=setTimeout(connect,4000)};
+}
+function parse(){
+ for(;;){
+  let len=0,mul=1,i=1,d;
+  do{if(i>=buf.length)return;d=buf[i++];len+=(d&127)*mul;mul*=128}while(d&128);
+  if(buf.length<i+len)return;
+  const h=buf[0],b=buf.slice(i,i+len),type=h>>4;buf=buf.slice(i+len);
+  if(type===2){if(b[1]){ws.close();return}data.clear();raw(0x82,[0,1,...str(ROOT+"#"),1])}
+  else if(type===9){ping=setInterval(()=>raw(0xc0,[]),30000);
+   readyT=setTimeout(()=>{ready=true;msg="";Object.entries(S.cupOut).forEach(([t,p])=>{apply(t,p);pub(t,p)});update()},1500)}
+  else if(type===3){
+   const tl=b[0]<<8|b[1],topic=td.decode(b.slice(2,2+tl));let o=2+tl;
+   if((h>>1)&3){raw(0x40,[b[o],b[o+1]]);o+=2}
+   const t=topic.slice(ROOT.length);
+   if(!(t in S.cupOut)){apply(t,td.decode(b.slice(o)));if(ready)update()}
+  }
+  else if(type===4){const id=b[0]<<8|b[1],w=waits.get(id);waits.delete(id);
+   if(w&&S.cupOut[w.topic]===w.payload){delete S.cupOut[w.topic];save();view()}}
+ }
+}
+
+/* ===== حالة البطولة (بتتحسب من الرسايل المحفوظة) ===== */
+const seasons=()=>{let m=1;for(const k of data.keys()){const s=+k.split("/")[0].slice(1);if(s>m&&s<1e6)m=s}return m};
+const regs=s=>[...data.entries()].filter(([k,v])=>k.startsWith(`s${s}/p/`)&&v&&typeof v.n==="string")
+ .map(([k,v])=>({id:k.split("/")[2],name:v.n.slice(0,20),t:+v.t||0})).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));
 const pair=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push({x:a[i].name,xi:a[i].id,y:a[i+1].name,yi:a[i+1].id,a:null,b:null,w:null,legs:[]});return r};
-const spread=()=>{send({t:"cup",cup});claim();view()};
+function bracket(s){
+ const c=data.get(`s${s}/cup`);
+ if(!c||typeof c.key!=="string"||!Array.isArray(c.list)||c.list.length!==N)return null;
+ const cup={key:c.key,season:s,last:+c.t||0,rounds:[pair(c.list)]};
+ for(let r=0;r<3;r++){
+  const R=cup.rounds[r];
+  R.forEach((m,i)=>{
+   for(let k=0;m.w===null&&k<20;k++){
+    const v=data.get(`s${s}/res/${c.key}.${r}.${i}.${k}`);
+    if(!v||!Number.isInteger(v.a)||!Number.isInteger(v.b))break;
+    m.legs.push([v.a,v.b]);m.a=m.legs.reduce((t,l)=>t+l[0],0);m.b=m.legs.reduce((t,l)=>t+l[1],0);
+    cup.last=Math.max(cup.last,+v.t||0);
+    if(m.legs.length>=(r<2?2:1)){
+     if(m.a!==m.b)m.w=m.a>m.b?0:1;
+     else if(Array.isArray(v.pn)&&v.pn.every(Number.isInteger)&&v.pn[0]!==v.pn[1]){m.pens=v.pn;m.w=v.pn[0]>v.pn[1]?0:1}
+    }
+   }
+  });
+  if(r===2||!R.every(q=>q.w!==null))break;
+  cup.rounds.push(pair(R.map(q=>q.w?{name:q.y,id:q.yi}:{name:q.x,id:q.xi})));
+ }
+ const f=cup.rounds[2]?.[0];
+ cup.champ=f&&f.w!==null?(f.w?{name:f.y,id:f.yi}:{name:f.x,id:f.xi}):null;
+ cup.over=!!cup.champ||Date.now()-cup.last>IDLE;
+ return cup;
+}
+/* open = رقم البطولة اللي التسجيل فيها */
+function state(){
+ const s=seasons(),cup=bracket(s),open=cup&&cup.over?s+1:s;
+ return {s,cup,open,list:cup&&!cup.over?[]:regs(open),prev:cup&&cup.over?cup:bracket(s-1)};
+}
 const PRIZE=()=>P.find(p=>p.cw);
 function claim(){
- const f=cup?.rounds[2]?.[0];if(!f||f.w===null||(f.w?f.yi:f.xi)!==myId||S.cupWon===cup.key)return;
- S.cupWon=cup.key;S.coins+=5000;S.own[PRIZE().id]=1;fillEmpty();save();$("coins").textContent=S.coins;
- setTimeout(()=>show(`<div class="c" style="color:#fff"><h2>👑 مبروك، كسبت البطولة!</h2><p>${coin()} +5000 كوين</p><div style="max-width:220px;margin:auto">${card(PRIZE())}</div><p><button class="btn" onclick="hide()">تمام</button></p></div>`),8000);
+ for(let s=seasons();s>0;s--){
+  const c=bracket(s);
+  if(!c?.champ||c.champ.id!==myId||S.cupsWon.includes(c.key))continue;
+  S.cupsWon.push(c.key);S.coins+=5000;S.own[PRIZE().id]=1;fillEmpty();save();$("coins").textContent=S.coins;
+  setTimeout(()=>show(`<div class="c" style="color:#fff"><h2>👑 مبروك، كسبت البطولة!</h2><p>${coin()} +5000 كوين</p><div style="max-width:220px;margin:auto">${card(PRIZE())}</div><p><button class="btn" onclick="hide()">تمام</button></p></div>`),8000);
+ }
 }
+/* أول ما العدد يكمل 8 بتتعمل القرعة. ترتيبها ثابت فأي جهاز يطلع نفس النتيجة */
 function draw(){
- const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
- cup={key:Math.random().toString(36).slice(2,7),rounds:[pair(a)]};spread();
+ const {cup,open,list}=state();
+ if(!ready||(cup&&!cup.over)||list.length<N||data.has(`s${open}/cup`))return;
+ const a=list.slice(0,N);let h=2166136261;
+ for(const ch of a.map(q=>q.id).join()){h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0}
+ const key=h.toString(36);
+ for(let i=a.length-1;i>0;i--){h=(Math.imul(h,1664525)+1013904223)>>>0;const j=Math.floor(h/4294967296*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ send(`s${open}/cup`,{key,t:Date.now(),list:a.map(q=>({id:q.id,name:q.name}))});update();
 }
-function result(from,r,i,a,b,pn){
- const m=cup?.rounds[r]?.[i];if(!m||(m.xi!==from&&m.yi!==from)||m.w!==null||!Number.isInteger(a)||!Number.isInteger(b))return;
- m.legs.push([a,b]);m.a=m.legs.reduce((t,l)=>t+l[0],0);m.b=m.legs.reduce((t,l)=>t+l[1],0);
- if(m.legs.length>=(r<2?2:1)){if(m.a!==m.b)m.w=m.a>m.b?0:1;else if(Array.isArray(pn)&&pn.every(Number.isInteger)&&pn[0]!==pn[1]){m.pens=pn;m.w=pn[0]>pn[1]?0:1}}
- const R=cup.rounds[r];
- if(cup.rounds.length===r+1&&R.length>1&&R.every(q=>q.w!==null))cup.rounds.push(pair(R.map(q=>q.w?{name:q.y,id:q.yi}:{name:q.x,id:q.xi})));
- spread();
+function update(){
+ claim();clearTimeout(drawT);drawT=setTimeout(draw,1000);view();
+}
+
+/* ===== المشاركة ===== */
+function join(){
+ if(!ready)return;
+ if(S.line.slice(0,11).some(x=>x==null)){msg="لازم تكمل تشكيلتك (11 لاعب) الأول";return view()}
+ const {cup,open,list}=state();
+ if((cup&&!cup.over)||list.length>=N){msg="البطولة كاملة دلوقتي، استنى اللي بعدها";return view()}
+ msg="";S.cupReg=open;send(`s${open}/p/${myId}`,{n:(S.name||"لاعب").slice(0,20),t:Date.now()});update();
+}
+function quit(){
+ const {cup,open}=state();
+ if(!ready||(cup&&!cup.over))return;
+ S.cupReg=0;send(`s${open}/p/${myId}`,null);update();
 }
 function back(){window.CUPM=null;$("cupb").style.display="none";coopReset();hide();go("coop");openCup()}
 function enter(r,i,make){
- const m=cup.rounds[r][i],x=m.xi===myId;
+ const {cup}=state(),m=cup?.rounds[r]?.[i];if(!m||m.w!==null)return;
+ const x=m.xi===myId,s=cup.season,key=cup.key,k=m.legs.length;
  const code=(document.getElementById(`cc${r}${i}`)?.value||"").trim().toUpperCase();
  if(!make&&code.length!==5){msg="اكتب كود الروم (5 حروف وأرقام)";return view()}
  msg="";window.cupOn=false;
  if(make)coopHost();else coopJoin(code);
  $("cupb").style.display="block";
- const need=(a,b)=>(r===2||m.legs.length>0)&&m.a+(x?a:b)===m.b+(x?b:a);
- window.CUPM={back,needPens:need,done:(a,b,ft,pn)=>{if(ft){const p=x?a:b,q=x?b:a,z=pn?(x?pn:[pn[1],pn[0]]):null;if(host)result(myId,r,i,p,q,z);else conns.org?.send({t:"res",r,i,a:p,b:q,pn:z})}setTimeout(()=>window.CUPM?.back(),6000)}};
-}
-function join(){
- if(typeof Peer!=="function"){msg="الأونلاين مش متاح على الجهاز ده";return view()}
- if(S.line.slice(0,11).some(x=>x==null)){msg="لازم تكمل تشكيلتك (11 لاعب) الأول";return view()}
- slot=0;tryHost();
-}
-function tryHost(){
- if(++slot>SLOTS)return leave("كل البطولات مليانة دلوقتي، جرب كمان شوية");
- msg="بندور على بطولة...";view();
- const id="mngame-cup-v1-"+slot,p=new Peer(id,window.MNPEER||{});peer=p;
- p.on("open",()=>{if(peer!==p)return;host=true;myId=id;msg="";add(id,me());view()});
- p.on("connection",c=>{
-  c.on("data",m=>{if(peer!==p||!m||m.t!=="join"||conns[c.peer])return;
-   if(cup||list.length>=N){c.send({t:"full"});return}
-   conns[c.peer]=c;add(c.peer,m);sync();if(list.length===N)draw()});
-  c.on("data",m=>{if(peer===p&&m&&m.t==="res")result(c.peer,m.r,m.i,m.a,m.b,m.pn)});
-  c.on("close",()=>{if(peer!==p)return;delete conns[c.peer];if(!cup){list=list.filter(q=>q.id!==c.peer);sync()}});
- });
- p.on("error",e=>{if(peer!==p)return;if(e.type==="unavailable-id"){p.destroy();guest(id)}else if(!cup)leave("حصلت مشكلة في الاتصال، جرب تاني")});
-}
-function guest(hid){
- const p=new Peer(window.MNPEER||{});peer=p;let got=false;
- const next=()=>{if(peer!==p||got)return;got=true;p.destroy();tryHost()};
- p.on("open",()=>{if(peer!==p)return;myId=p.id;const c=p.connect(hid,{reliable:true});
-  conns={org:c};
-  c.on("open",()=>c.send(Object.assign({t:"join"},me())));
-  c.on("data",m=>{if(peer!==p||!m)return;if(m.t==="full")return next();got=true;msg="";
-   if(m.t==="list")list=m.list;if(m.t==="cup"){cup=m.cup;claim()}view()});
-  c.on("close",()=>{if(peer===p&&!cup)leave("البطولة اتقفلت لأن أول لاعب خرج، دوس مشاركة تاني")});
-  setTimeout(next,8000)});
- p.on("error",()=>{if(!cup)next()});
+ const need=(a,b)=>(r===2||k>0)&&m.a+(x?a:b)===m.b+(x?b:a);
+ window.CUPM={back,needPens:need,done:(a,b,ft,pn)=>{if(ft){const p=x?a:b,q=x?b:a,z=pn?(x?pn:[pn[1],pn[0]]):null;send(`s${s}/res/${key}.${r}.${i}.${k}`,{a:p,b:q,pn:z,t:Date.now()});update()}setTimeout(()=>window.CUPM?.back(),6000)}};
 }
 function tie(m,r,i){
  const mine=m.xi===myId||m.yi===myId,two=r<2,n=m.legs.length;
@@ -1523,26 +1595,39 @@ function tie(m,r,i){
  }
  return `<div style="border:1px solid ${mine?"#ffd45c":"var(--ln)"};border-radius:14px;padding:10px;margin:8px 0"><b>${E(m.x)}</b>&nbsp; ${sc} &nbsp;<b>${E(m.y)}</b>${legs}<br><small>${st}</small>${act}</div>`;
 }
+const rounds=c=>c.rounds.map((R,r)=>`<h3>${NAMES[r]}</h3>`+R.map((m,i)=>tie(m,r,i)).join("")).join("");
 function view(){
  if(tab!=="coop"||!window.cupOn)return;
- let h=`<h2>🏆 بطولات Online</h2><div class="c">`;
- if(cup){h+=cup.rounds.map((R,r)=>`<h3>${NAMES[r]}</h3>`+R.map((m,i)=>tie(m,r,i)).join("")).join("");
-  const f=cup.rounds[2]?.[0];if(f&&f.w!==null)h+=`<h2>👑 بطل البطولة: ${E(f.w?f.y:f.x)}</h2>`}
- else if(peer&&list.length)h+=`<p><b>${list.length} / ${N}</b> — مستنيين باقي اللاعبين. خليك فاتح اللعبة.</p>`+list.map((q,i)=>`<p style="margin:4px 0">${i+1}. ${E(q.name)}${q.id===myId?" (إنت)":""}</p>`).join("");
- else h+=`<p>8 لاعبين، قرعة عشوائية، ربع ونصف النهائي ذهاب وعودة، والنهائي ماتش واحد.</p>${peer?"":`<p><button class="btn" id="cupj">✋ مشاركة</button></p>`}`;
+ const typed=[...document.querySelectorAll('#m input[id^="cc"]')].map(e=>[e.id,e.value,e===document.activeElement]);
+ let h=`<h2>🏆 بطولات Online</h2><div class="c">`,joined=false,running=false;
+ if(!ready)h+=`<p>بنحمّل البطولة...</p>${S.cupReg?"<p>✅ مشاركتك متسجلة</p>":""}`;
+ else{
+  const {cup,open,list,prev}=state();
+  running=!!cup&&!cup.over;
+  if(running)h+=rounds(cup);
+  else{
+   joined=list.some(q=>q.id===myId);
+   if(prev?.champ)h+=`<h3>👑 بطل آخر بطولة: ${E(prev.champ.name)}</h3>`;
+   h+=`<p>8 لاعبين، قرعة عشوائية، ربع ونصف النهائي ذهاب وعودة، والنهائي ماتش واحد.</p><p><b>المشاركين ${list.length} / ${N}</b></p>`+list.slice(0,N).map((q,i)=>`<p style="margin:4px 0">${i+1}. ${E(q.name)}${q.id===myId?" (إنت)":""}</p>`).join("");
+   h+=joined?`<p>✅ مشاركتك متسجلة، تقدر تخرج وترجع في أي وقت</p>`:`<p><button class="btn" id="cupj">✋ مشاركة</button></p>`;
+  }
+ }
  h+=`<h3>🎁 جوائز البطولة</h3><p>${coin()} 5000 كوين + كارت ديوماندي</p><div style="max-width:200px;margin:auto">${card(PRIZE())}</div>`;
- h+=`<p>${E(msg)}</p><p><button class="btn alt" id="cupx">${peer?"🚪 انسحب":"رجوع"}</button></p></div>`;
+ h+=`<p>${E(msg)}</p><p>${joined&&!running?`<button class="btn alt" id="cupq">🚪 انسحب من البطولة</button> `:""}<button class="btn alt" id="cupx">رجوع</button></p></div>`;
  $("m").innerHTML=h;
+ typed.forEach(([id,v,f])=>{const e=document.getElementById(id);if(e){e.value=v;if(f)e.focus()}});
 }
 document.body.insertAdjacentHTML("beforeend",`<button class="btn" id="cupb" style="display:none;position:fixed;right:10px;bottom:84px;z-index:200">🏆 ارجع للبطولة</button>`);
 document.addEventListener("click",e=>{const btn=e.target.closest("button"),id=btn?.id;
  if(btn?.dataset.cm){e.stopPropagation();return enter(...btn.dataset.cm.split(",").map(Number))}
  if(id==="cupb")return back();
  if(id==="cupj")join();
- else if(id==="cupx"){window.cupOn=false;if(peer)leave();go("coop")}
+ else if(id==="cupq")quit();
+ else if(id==="cupx"){window.cupOn=false;go("coop")}
  else if(e.target.closest("nav button"))window.cupOn=false;
 },true);
-window.openCup=()=>{window.cupOn=true;view()};
+window.openCup=()=>{window.cupOn=true;connect();view()};
+if(S.cupReg||Object.keys(S.cupOut).length)connect();
 })();
 </script>
 
@@ -1572,7 +1657,7 @@ rTeam=()=>{if(tv)return stats();team0();$("m").insertAdjacentHTML("afterbegin",b
 <script>
 /* ===== خانة الكود: بتظهر أول مرة بس ===== */
 (()=>{if(S.gate)return;
-const CODES={"AHMED HAZEM":p=>p.pm&&["yamal","mbappe","rodrygo"].includes(p.pm),"BOODY":p=>p.bar};
+const CODES={"AHMED HAZEM":{coins:2500},"BOODY":{cards:p=>p.bar},"OMAR ELHAMY":{cards:p=>p.bar},"0609":{coins:150000},"PERCY":{coins:2500}};
 const w=document.createElement("div");w.id="gatew";
 w.style.cssText="position:fixed;inset:0;z-index:100000;background:#080c1e;display:flex;align-items:center;justify-content:center;padding:16px";
 w.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="gth" style="background:var(--sf);color:var(--ink);border-radius:18px;padding:24px 20px;width:100%;max-width:360px;text-align:center">
@@ -1585,9 +1670,10 @@ const q=s=>w.querySelector(s),inp=q("#gti");
 const enter=()=>{S.gate=1;save();w.remove();const n=document.getElementById("nmi");if(n)n.focus()};
 const go2=()=>{const k=inp.value.trim().replace(/\s+/g," ").toUpperCase();
 if(!Object.prototype.hasOwnProperty.call(CODES,k)){q("#gte").textContent="الكود ده مش صح";return}
-const got=P.filter(CODES[k]);got.forEach(p=>{if(!S.own[p.id])S.own[p.id]=1});fillEmpty();enter();
-show(`<div class="c" style="color:#fff"><h2>🎉 مبروك!</h2><p>اتضافوا لمجموعتك:</p><p style="line-height:2">${got.map(p=>p.n+" "+p.o).join("<br>")}</p><p><button class="btn" id="gtok">تمام</button></p></div>`);
-document.getElementById("gtok").onclick=()=>{hide();go("team")}};
+const r=CODES[k],got=r.cards?P.filter(r.cards):[];got.forEach(p=>{if(!S.own[p.id])S.own[p.id]=1});if(got.length)fillEmpty();
+if(r.coins){S.coins+=r.coins;$("coins").textContent=S.coins}enter();
+show(`<div class="c" style="color:#fff"><h2>🎉 مبروك!</h2>${r.coins?`<p style="font-size:24px">${coin()} +${r.coins} كوين</p>`:`<p>اتضافوا لمجموعتك:</p><p style="line-height:2">${got.map(p=>p.n+" "+p.o).join("<br>")}</p>`}<p><button class="btn" id="gtok">تمام</button></p></div>`);
+document.getElementById("gtok").onclick=()=>{hide();if(got.length)go("team")}};
 q("#gtb").onclick=go2;q("#gts").onclick=enter;inp.onkeydown=e=>{if(e.key==="Enter")go2()};
 setTimeout(()=>inp.focus(),120);
 })();
