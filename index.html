@@ -1678,5 +1678,60 @@ q("#gtb").onclick=go2;q("#gts").onclick=enter;inp.onkeydown=e=>{if(e.key==="Ente
 setTimeout(()=>inp.focus(),120);
 })();
 </script>
+<style>
+#accbar{display:flex;justify-content:center;padding:10px 16px 0}
+#accbtn{border:0;border-radius:999px;padding:11px 24px;font-weight:600;font-size:16px;background:linear-gradient(135deg,#2bb673,#1f6fd1);color:#fff;box-shadow:0 6px 16px rgba(31,111,209,.35)}
+#accov{position:fixed;inset:0;z-index:100000;background:rgba(8,12,34,.85);display:none;align-items:center;justify-content:center;padding:16px}
+#accbox{background:var(--sf);color:var(--ink);border-radius:18px;padding:20px;width:100%;max-width:360px;text-align:center}
+#accbox input{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1.5px solid var(--ln);background:var(--bg);color:var(--ink);text-align:center;direction:ltr}
+#accbox .btn{margin:6px 3px}
+#accmsg{min-height:1.6em;margin:8px 0}
+</style>
+<div id="accov"><form id="accbox" onsubmit="return false">
+<h2>☁️ حفظ حسابي</h2>
+<p style="color:var(--mute);font-size:13px;margin:0 0 8px">اختار كود وباسورد وافتكرهم. لو الباسورد ضاع مش هينفع يترجع.</p>
+<input id="accc" placeholder="الكود (حروف إنجليزي وأرقام)" maxlength="20" autocomplete="username" autocapitalize="none">
+<input id="accp" type="password" placeholder="الباسورد (6 على الأقل)" autocomplete="current-password">
+<div id="accmsg" role="status"></div>
+<button type="button" class="btn" id="accsave">💾 حفظ</button>
+<button type="button" class="btn alt" id="accload">📥 افتح حسابي</button><br>
+<button type="button" class="btn alt" id="accx">إغلاق</button>
+</form></div>
+<script>(()=>{
+const CFG={apiKey:"AIzaSyCJa7OJsXVAXMlKfzT0wRGr6OfGF-OauNw",databaseURL:"https://mn-game-fa8e6-default-rtdb.firebaseio.com"};
+const $=id=>document.getElementById(id),msg=t=>$("accmsg").textContent=t;
+const bar=document.createElement("div");bar.id="accbar";bar.innerHTML='<button type="button" id="accbtn">☁️ حفظ / فتح حسابي</button>';
+document.querySelector(".top").before(bar);
+$("accbtn").onclick=()=>{msg("");$("accov").style.display="flex"};
+$("accx").onclick=()=>$("accov").style.display="none";
+const auth=async(kind,email,password)=>{const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:"+kind+"?key="+CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,returnSecureToken:true})});const j=await r.json();if(!r.ok)throw Error(j.error&&j.error.message||"ERR");return j};
+const url=u=>CFG.databaseURL.replace(/\/$/,"")+"/saves/"+u.localId+".json?auth="+u.idToken;
+const run=async load=>{
+const c=$("accc").value.trim().toLowerCase(),p=$("accp").value;
+if(!CFG.apiKey||!CFG.databaseURL)return msg("الحفظ لسه مش متفعّل");
+if(!/^[a-z0-9_]{3,20}$/.test(c))return msg("الكود من 3 لـ20 حرف إنجليزي أو رقم");
+if(p.length<6)return msg("الباسورد لازم 6 على الأقل");
+const b=[$("accsave"),$("accload")];b.forEach(x=>x.disabled=true);msg("استنى...");
+const email=c+"@players.mngame.app";
+try{
+if(load){
+const u=await auth("signInWithPassword",email,p),r=await fetch(url(u));if(!r.ok)throw Error("DB");
+const d=await r.json();if(!d||!d.data)return msg("الحساب ده مفيهوش حاجة محفوظة");
+JSON.parse(d.data);
+if(!confirm("هيتفتح الحساب المحفوظ ويتشال التقدم اللي على الجهاز ده. تكمل؟"))return msg("");
+const set=Storage.prototype.setItem;set.call(localStorage,"nh-before-restore",localStorage.getItem("nh-v1")||"");set.call(localStorage,"nh-v1",d.data);
+Storage.prototype.setItem=function(k,v){if(k!=="nh-v1")set.call(this,k,v)};
+location.reload();
+}else{
+let u;try{u=await auth("signUp",email,p)}catch(e){if(e.message!=="EMAIL_EXISTS")throw e;u=await auth("signInWithPassword",email,p)}
+save();const data=localStorage.getItem("nh-v1");if(!data)throw Error("LOCAL");
+const r=await fetch(url(u),{method:"PUT",body:JSON.stringify({data,at:Date.now()})});if(!r.ok)throw Error("DB");
+msg("✅ حسابك اتحفظ");
+}
+}catch(e){const m=e.message;msg(/INVALID|PASSWORD|NOT_FOUND/.test(m)?(load?"الكود أو الباسورد غلط":"الكود ده مستخدم أو الباسورد غلط"):/TOO_MANY/.test(m)?"محاولات كتير، جرّب بعد شوية":"حصلت مشكلة، اتأكد من النت وجرّب تاني")}
+finally{b.forEach(x=>x.disabled=false)}
+};
+$("accsave").onclick=()=>run(false);$("accload").onclick=()=>run(true);
+})();</script>
 </body>
 </html>
