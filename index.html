@@ -2,7 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>MN Game</title>
+<meta name="google-site-verification" content="VJyzZr_GwXL2C0v08j-FtcFdPcc49OYvo_BhJOumOq0" />
+<meta name="description" content="MN Game لعبة كروت كرة قدم بالعربي: افتح الحزم، كوّن تشكيلتك، والعب الدوري والكاس ودوري الأبطال أو ضد صاحبك.">
+<title>MN Game — لعبة كروت كرة قدم بالعربي</title>
 <meta name="claude:search" content="MN Game لعبة كروت كرة قدم بالعربي. تفتح حزم كروت بنسب ندرة مع كشف الكارت بعد قلبه ودخلة خاصة للاعبين GOAT، تبني تشكيلة 4-3-3 مع دكة بدلاء وأي لاعب في أي مركز، وتلعب مباريات ضد الكمبيوتر فيها ضربات جزاء تختار فيها مكان الشوط، وتحفظ تقدمك. فيها أربع مستويات للذكاء الاصطناعي بمكافآت مختلفة.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600&display=swap" rel="stylesheet">
@@ -1689,12 +1691,13 @@ setTimeout(()=>inp.focus(),120);
 </style>
 <div id="accov"><form id="accbox" onsubmit="return false">
 <h2>☁️ حفظ حسابي</h2>
-<p style="color:var(--mute);font-size:13px;margin:0 0 8px">اختار كود وباسورد وافتكرهم. لو الباسورد ضاع مش هينفع يترجع.</p>
+<p style="color:var(--mute);font-size:13px;margin:0 0 8px">اختار كود وباسورد وافتكرهم. بعدها التقدم بيتحفظ تلقائي. لو الباسورد ضاع مش هينفع يترجع.</p>
 <input id="accc" placeholder="الكود (حروف إنجليزي وأرقام)" maxlength="20" autocomplete="username" autocapitalize="none">
 <input id="accp" type="password" placeholder="الباسورد (6 على الأقل)" autocomplete="current-password">
 <div id="accmsg" role="status"></div>
 <button type="button" class="btn" id="accsave">💾 حفظ</button>
 <button type="button" class="btn alt" id="accload">📥 افتح حسابي</button><br>
+<button type="button" class="btn alt" id="accout" style="display:none">خروج من الحساب</button>
 <button type="button" class="btn alt" id="accx">إغلاق</button>
 </form></div>
 <script>(()=>{
@@ -1706,6 +1709,36 @@ $("accbtn").onclick=()=>{msg("");$("accov").style.display="flex"};
 $("accx").onclick=()=>$("accov").style.display="none";
 const auth=async(kind,email,password)=>{const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:"+kind+"?key="+CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,returnSecureToken:true})});const j=await r.json();if(!r.ok)throw Error(j.error&&j.error.message||"ERR");return j};
 const url=u=>CFG.databaseURL.replace(/\/$/,"")+"/saves/"+u.localId+".json?auth="+u.idToken;
+const SK="nh-acc",rawSet=Storage.prototype.setItem;
+let busy=false,stopped=false;
+const sess=()=>{try{return JSON.parse(localStorage.getItem(SK))}catch(e){return null}};
+const keep=o=>{try{rawSet.call(localStorage,SK,JSON.stringify(o))}catch(e){}};
+const hash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h+":"+t.length};
+const label=t=>{const a=sess();$("accbtn").textContent=a?"☁️ "+a.c+" · "+(t||"حفظ تلقائي"):"☁️ حفظ / فتح حسابي";$("accout").style.display=a?"":"none"};
+const apply=(data,a)=>{JSON.parse(data);rawSet.call(localStorage,"nh-before-restore",localStorage.getItem("nh-v1")||"");rawSet.call(localStorage,"nh-v1",data);keep(Object.assign(a,{h:hash(data)}));stopped=true;Storage.prototype.setItem=function(k,v){if(k!=="nh-v1")rawSet.call(this,k,v)};location.reload()};
+const sync=async()=>{
+const a=sess();if(!a||busy||stopped)return;busy=true;
+try{
+const t=await fetch("https://securetoken.googleapis.com/v1/token?key="+CFG.apiKey,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(a.r)});
+if(!t.ok)throw Error("TOKEN");
+const j=await t.json(),u={localId:j.user_id,idToken:j.id_token};a.r=j.refresh_token;
+const g=await fetch(url(u));if(!g.ok)throw Error("DB");
+const d=await g.json();
+save();const data=localStorage.getItem("nh-v1");if(!data)return;
+const changed=hash(data)!==a.h;
+if(d&&d.at>a.at){
+if(!changed||confirm("فيه تقدم أحدث محفوظ من جهاز تاني. تفتحه؟\n(إلغاء = احتفظ بتقدم الجهاز ده)"))return apply(d.data,Object.assign(a,{at:d.at}));
+a.at=d.at;
+}else if(!changed){keep(a);return label("محفوظ ✓")}
+const at=Date.now(),w=await fetch(url(u),{method:"PUT",body:JSON.stringify({data,at})});if(!w.ok)throw Error("DB");
+if(!sess())return;
+keep(Object.assign(a,{at,h:hash(data)}));label("محفوظ ✓");
+}catch(e){label("لسه متحفظش")}
+finally{busy=false}
+};
+$("accout").onclick=()=>{localStorage.removeItem(SK);label();msg("خرجت من الحساب، الحفظ التلقائي وقف")};
+label();setTimeout(sync,1500);setInterval(()=>{if(!document.hidden)sync()},15000);
+document.addEventListener("visibilitychange",sync);
 const run=async load=>{
 const c=$("accc").value.trim().toLowerCase(),p=$("accp").value;
 if(!CFG.apiKey||!CFG.databaseURL)return msg("الحفظ لسه مش متفعّل");
@@ -1717,16 +1750,16 @@ try{
 if(load){
 const u=await auth("signInWithPassword",email,p),r=await fetch(url(u));if(!r.ok)throw Error("DB");
 const d=await r.json();if(!d||!d.data)return msg("الحساب ده مفيهوش حاجة محفوظة");
-JSON.parse(d.data);
 if(!confirm("هيتفتح الحساب المحفوظ ويتشال التقدم اللي على الجهاز ده. تكمل؟"))return msg("");
-const set=Storage.prototype.setItem;set.call(localStorage,"nh-before-restore",localStorage.getItem("nh-v1")||"");set.call(localStorage,"nh-v1",d.data);
-Storage.prototype.setItem=function(k,v){if(k!=="nh-v1")set.call(this,k,v)};
-location.reload();
+apply(d.data,{c,r:u.refreshToken,at:d.at});
 }else{
 let u;try{u=await auth("signUp",email,p)}catch(e){if(e.message!=="EMAIL_EXISTS")throw e;u=await auth("signInWithPassword",email,p)}
+const g=await fetch(url(u));if(!g.ok)throw Error("DB");const old=await g.json(),me=sess();
+if(old&&old.at&&!(me&&me.c===c&&me.at>=old.at)&&!confirm("الكود ده عليه تقدم محفوظ قبل كده. تستبدله بتقدم الجهاز ده؟"))return msg("لو عايز القديم دوس: افتح حسابي");
 save();const data=localStorage.getItem("nh-v1");if(!data)throw Error("LOCAL");
-const r=await fetch(url(u),{method:"PUT",body:JSON.stringify({data,at:Date.now()})});if(!r.ok)throw Error("DB");
-msg("✅ حسابك اتحفظ");
+const r=await fetch(url(u),{method:"PUT",body:JSON.stringify({data,at:(u.at=Date.now())})});if(!r.ok)throw Error("DB");
+keep({c,r:u.refreshToken,at:u.at,h:hash(data)});label("محفوظ ✓");
+msg("✅ حسابك اتحفظ، والحفظ التلقائي شغال");
 }
 }catch(e){const m=e.message;msg(/INVALID|PASSWORD|NOT_FOUND/.test(m)?(load?"الكود أو الباسورد غلط":"الكود ده مستخدم أو الباسورد غلط"):/TOO_MANY/.test(m)?"محاولات كتير، جرّب بعد شوية":"حصلت مشكلة، اتأكد من النت وجرّب تاني")}
 finally{b.forEach(x=>x.disabled=false)}
