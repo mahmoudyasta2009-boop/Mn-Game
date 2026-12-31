@@ -785,20 +785,6 @@ function rollIn(f){const av=[0,1,2,3].filter(t=>P.some(p=>f(p)&&tr(p)===t&&!S.ow
 let tab="packs";
 function go(t){if(t!=="match")SFX.stop();PZ=0;if(MS)MS.on=0;if(t!=="match"){LGM=0;CPM=0;UCM=0}tab=t;window.scrollTo(0,0);$("m").onclick=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.t===t));$("coins").textContent=S.coins;({packs:rPacks,col:rCol,team:rTeam,match:rMatch,shop:rShop,lg:rLeague})[t]()}
 $("nav").onclick=e=>{const b=e.target.closest("button");if(b)go(b.dataset.t)};
-/* إعلان بمكافأة - AdsGram */
-(()=>{const BLOCK="69379",PRIZE=250;
-["https://telegram.org/js/telegram-web-app.js","https://sad.adsgram.ai/js/sad.min.js"].forEach(u=>{const x=document.createElement("script");x.src=u;document.head.appendChild(x)});
-const w=document.createElement("div");w.style.cssText="text-align:center;margin:6px 0";
-const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="🎬 شاهد إعلان واكسب "+PRIZE+" كوين";
-const m=document.createElement("div");m.setAttribute("role","status");m.style.fontSize="13px";w.append(b,m);document.querySelector(".top").before(w);
-let ad=null;
-b.onclick=()=>{if(!window.Adsgram){m.textContent="الإعلان لسه بيحمّل، جرّب تاني";return}
-b.disabled=true;m.textContent="";
-const fail=()=>{m.textContent="مفيش إعلان دلوقتي، أو اتقفل قبل ما يخلص. افتح اللعبة من تيليجرام وجرّب تاني"};
-try{ad=ad||window.Adsgram.init({blockId:BLOCK});
-ad.show().then(r=>{if(r&&r.done===false)return fail();S.coins+=PRIZE;save();$("coins").textContent=S.coins;m.textContent="✅ اتضافلك "+PRIZE+" كوين"},fail).finally(()=>b.disabled=false)}
-catch(e){fail();b.disabled=false}};
-})();
 function show(h){$("ovin").innerHTML=h;$("ov").classList.add("on");document.body.classList.add("ovon")}const hide=()=>{$("ov").classList.remove("on");document.body.classList.remove("ovon")};
 /* packs */
 function rPacks(){$("m").innerHTML=`<div class="car" id="car">${PK.map((k,i)=>{const pl=P.filter(k.f),left=pl.filter(p=>!S.own[p.id]).length,top=pl.slice().sort((a,b)=>b.o-a.o||a.id-b.id).slice(0,3),rm=k.n==="REAL MADRID",ar=k.n==="ARSENAL",pr=k.n==="Prime Time";return`<section class="slide" data-i="${i}" aria-label="باك ${k.n}"><div class="bnr${rm?" rmb":""}${ar?" arsb":""}${pr?" pmb":""}" style="--h:${PKH[i]}"><h2 dir="ltr">${k.n}</h2><div class="fan">${[top[1],top[0],top[2]].filter(Boolean).map(p=>card(p)).join("")}</div><p class="ds">${k.d}</p></div><p class="lf">باقي في الباك: ${left} من ${pl.length} لاعب</p><div class="act"><button class="btn" data-a="1" ${S.coins<k.c||!left?"disabled":""}>افتح لاعب ${coin()} ${k.c}</button><button class="btn" data-a="5" ${S.coins<k.c*5||left<5?"disabled":""}>🎁 افتح 5 ${coin()} ${k.c*5}</button><button class="btn" data-a="10" ${S.coins<k.c*10||left<10?"disabled":""}>🔥 افتح 10 ${coin()} ${k.c*10}</button></div><button class="btn alt" data-a="v">👀 شوف لاعيبة الباك</button>${S.coins<k.c?`<p class="lf" style="color:var(--mute)">العملات مش كفاية، العب مباراة واكسب.</p><button class="btn alt" data-a="m">روح للمباراة</button>`:""}</section>`}).join("")}</div><div class="dots">${PK.map((k,i)=>`<button data-d="${i}" aria-label="${k.n}"></button>`).join("")}</div>`;
